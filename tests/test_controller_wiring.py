@@ -7,6 +7,7 @@ passes the wrong payload or ignores the worker generation would still be counted
 from __future__ import annotations
 
 import pytest
+from PyQt6.QtCore import QObject, pyqtSignal
 
 from my_lastfm_player import controller as controller_module
 from my_lastfm_player import worker_threads as worker_threads_module
@@ -26,11 +27,12 @@ class Signal:
             callback(*args)
 
 
-class Thread:
+class Thread(QObject):
+    finished = pyqtSignal()
+
     def __init__(self, parent) -> None:
-        self.parent = parent
+        super().__init__(parent)
         self.started = Signal()
-        self.finished = Signal()
 
     def start(self) -> None:
         return None
@@ -245,7 +247,7 @@ def test_run_worker_bookkeeping_and_completion_wiring(wired) -> None:
     assert not window.fetch_button.isEnabled()
     assert controller._complete_worker_run in first.finished.callbacks
 
-    threads[0].finished.fire()
+    threads[0].finished.emit()
 
     assert controller._active_workers == [second]
     assert first not in controller._worker_generations

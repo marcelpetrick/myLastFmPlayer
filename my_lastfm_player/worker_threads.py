@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
-from PyQt6.QtCore import QObject, QThread
+from PyQt6.QtCore import QObject, QThread, pyqtSlot
 
 LOGGER = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ SHUTDOWN_WAIT_MS = 3000
 SHUTDOWN_TERMINATE_WAIT_MS = 1000
 
 
-class WorkerThreadPool:
+class WorkerThreadPool(QObject):
     """Start worker objects on owned threads and retire them together.
 
     Workflow, artwork, and service-call workers all need the same wiring: move the
@@ -27,8 +27,9 @@ class WorkerThreadPool:
     """
 
     def __init__(self, parent: QObject) -> None:
-        self._parent = parent
+        super().__init__(parent)  # type: ignore[arg-type]
         self._threads: list[QThread] = []
+        self._completion_callbacks: dict[QThread, Callable[[], None] | None] = {}
 
     @property
     def active_count(self) -> int:
@@ -43,17 +44,17 @@ class WorkerThreadPool:
         runs on the UI thread once the worker's thread has fully stopped.
         """
 
-        thread = QThread(self._parent)
+        thread = QThread(self.parent())
         worker.moveToThread(thread)
         # run/finished are part of the worker contract above, not of QObject itself.
         runnable: Any = worker
         thread.started.connect(runnable.run)
         runnable.finished.connect(thread.quit)
         runnable.finished.connect(worker.deleteLater)
+        # Qt drops the pending slot call if the pool is destroyed before delivery.
+        thread.finished.connect(self._on_thread_finished)
         thread.finished.connect(thread.deleteLater)
-        thread.finished.connect(lambda: self._forget(thread))
-        if on_finished is not None:
-            thread.finished.connect(on_finished)
+        self._completion_callbacks[thread] = on_finished
         self._threads.append(thread)
         LOGGER.info(
             "Starting thread for %s; active_threads=%d",
@@ -68,6 +69,14 @@ class WorkerThreadPool:
 
         for thread in tuple(self._threads):
             self._join(thread)
+
+    @pyqtSlot()
+    def _on_thread_finished(self) -> None:
+        thread = cast(QThread, self.sender())
+        on_finished = self._completion_callbacks.pop(thread)
+        self._forget(thread)
+        if on_finished is not None:
+            on_finished()
 
     def _forget(self, thread: QThread) -> None:
         if thread in self._threads:

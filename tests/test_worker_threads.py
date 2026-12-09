@@ -42,13 +42,17 @@ def test_started_thread_is_owned_by_the_parent_and_reports_completion(qapp) -> N
     parent = QObject()
     pool = WorkerThreadPool(parent)
     worker = _Worker()
-    finished: list[bool] = []
+    finished: list[tuple[QThread, int]] = []
 
-    thread = pool.start(worker, on_finished=lambda: finished.append(True))
+    def record_completion() -> None:
+        finished.append((QThread.currentThread(), pool.active_count))
+
+    thread = pool.start(worker, on_finished=record_completion)
 
     assert thread.parent() is parent
     assert pool.active_count == 1
-    _process_events_until(lambda: finished == [True] and pool.active_count == 0)
+    _process_events_until(lambda: bool(finished))
+    assert finished == [(qapp.thread(), 0)]
     _join(thread)
     assert worker.ran
 
@@ -64,6 +68,21 @@ def test_start_without_completion_callback_still_forgets_the_thread(qapp) -> Non
     _process_events_until(lambda: pool.active_count == 0)
     _join(thread)
     assert worker.ran
+
+
+def test_drops_queued_completion_when_the_thread_owner_is_destroyed(qapp) -> None:
+    parent = QObject()
+    pool = WorkerThreadPool(parent)
+    worker = _Worker()
+    completed: list[bool] = []
+    thread = pool.start(worker, on_finished=lambda: completed.append(True))
+
+    thread.quit()
+    assert thread.wait(5000)
+    sip.delete(parent)
+    QCoreApplication.processEvents()
+
+    assert completed == []
 
 
 class _StuckThread:
