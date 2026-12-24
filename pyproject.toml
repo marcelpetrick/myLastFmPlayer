@@ -14,7 +14,7 @@ authors = [
 dynamic = ["version"]
 dependencies = [
     "pylast==7.3.0",
-    "PyQt6==6.12.1",
+    "PyQt6==6.12.2",
     # The Qt binaries. PyQt6 only sets a range, so an unpinned Qt release can change the
     # required system libraries between two builds of the same commit.
     "PyQt6-Qt6==6.12.1",
@@ -26,10 +26,10 @@ dev = [
     "build==1.6.1",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "pylint==4.1.4",
-    "mutmut==3.8.1",
-    "mypy==2.4.1",
-    "ruff==0.17.6",
+    "pylint==4.2.1",
+    "mutmut==3.10.0",
+    "mypy==2.5.0",
+    "ruff==0.17.8",
     "sphinx==9.2.0",
 ]
 

@@ -5,7 +5,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/marcelpetrick/myLastFmPlayer?sort=semver)](https://github.com/marcelpetrick/myLastFmPlayer/releases/latest)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](LICENSE)
 [![Python 3.14+](https://img.shields.io/badge/Python-3.14%2B-3776ab.svg)](https://www.python.org/)
-[![PyQt 6.12.1](https://img.shields.io/badge/PyQt-6.12.1-41cd52.svg)](https://www.riverbankcomputing.com/software/pyqt/)
+[![PyQt 6.12.2](https://img.shields.io/badge/PyQt-6.12.2-41cd52.svg)](https://www.riverbankcomputing.com/software/pyqt/)
 [![Coverage: 99%](https://img.shields.io/badge/coverage-99%25-brightgreen.svg)](pyproject.toml)
 [![Mutation score: 99.8%](https://img.shields.io/badge/mutation%20score-99.8%25-brightgreen.svg)](docs/followup_mutation_testing.md)
 [![Type checked: mypy](https://img.shields.io/badge/type%20checked-mypy-2a6db2.svg)](pyproject.toml)
@@ -31,7 +31,7 @@ Click the preview to open the full recording.
 
 ## Product Status
 
-Current version: `0.0.216` — fully functional and actively maintained
+Current version: `0.0.217` — fully functional and actively maintained
 
 **Recent highlights:** right-click a track and choose **Unlove on Last.fm…** to remove
 duplicate loves from your Last.fm account after an explicit confirmation (see
@@ -114,7 +114,7 @@ Create an isolated environment and install the downloaded wheel:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/my_lastfm_player-0.0.216-py3-none-any.whl
+python -m pip install /path/to/my_lastfm_player-0.0.217-py3-none-any.whl
 my-lastfm-player
 ```
 
