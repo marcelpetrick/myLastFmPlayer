@@ -49,7 +49,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y graphviz libegl1 libpulse0 libxcb-cursor0 libxkbcommon-x11-0
+          sudo apt-get install -y graphviz libegl1 libpulse0 libva-drm2 libxcb-cursor0 libxkbcommon-x11-0
 
       - name: Validate release version
         env:

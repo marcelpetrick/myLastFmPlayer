@@ -38,7 +38,7 @@ Practices that apply whenever an AI agent contributes to this repository.
 
 ## Dependency Updates
 
-- Runtime dependencies (`pylast`, `PyQt6`, and `requests`) are pinned to exact versions
+- Runtime dependencies (`pylast`, `PyQt6`, `PyQt6-Qt6`, and `requests`) are pinned to exact versions
   in `pyproject.toml`; review and update each pin deliberately.
 - Development dependencies (`build`, `pytest`, `pytest-cov`, `pylint`, `mutmut`,
   `mypy`, `ruff`, and `sphinx`) follow the same exact-pin policy.

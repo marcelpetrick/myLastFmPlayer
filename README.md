@@ -31,7 +31,7 @@ Click the preview to open the full recording.
 
 ## Product Status
 
-Current version: `0.0.215` — fully functional and actively maintained
+Current version: `0.0.216` — fully functional and actively maintained
 
 **Recent highlights:** right-click a track and choose **Unlove on Last.fm…** to remove
 duplicate loves from your Last.fm account after an explicit confirmation (see
@@ -99,6 +99,7 @@ from a source checkout. The application requires:
 - Python 3.14 or newer with `venv` support
 - `yt-dlp`
 - `ffmpeg` and `ffprobe`
+- `libva` (needed by Qt Multimedia; on Manjaro it is installed with `ffmpeg`)
 
 On Manjaro, install the external tools with:
 
@@ -113,7 +114,7 @@ Create an isolated environment and install the downloaded wheel:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/my_lastfm_player-0.0.215-py3-none-any.whl
+python -m pip install /path/to/my_lastfm_player-0.0.216-py3-none-any.whl
 my-lastfm-player
 ```
 

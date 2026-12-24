@@ -15,6 +15,9 @@ dynamic = ["version"]
 dependencies = [
     "pylast==7.3.0",
     "PyQt6==6.12.1",
+    # The Qt binaries. PyQt6 only sets a range, so an unpinned Qt release can change the
+    # required system libraries between two builds of the same commit.
+    "PyQt6-Qt6==6.12.1",
     "requests==2.34.2",
 ]
 
