@@ -20,7 +20,7 @@ project history and do not represent the active backlog.
 | [`17_QUALITY_PLAYBOOK.md`](17_QUALITY_PLAYBOOK.md) | Reusable playbook: code review, testing, coverage, mutation testing, docs and release workflow |
 | [`../docs/followup_mutation_testing.md`](../docs/followup_mutation_testing.md) | Mutation-testing write-up: findings, targets, tooling, and score history |
 | [`../docs/agents.md`](../docs/agents.md) | Authoritative contribution rules for automated agents |
-| [`../UI_UX_review.md`](../UI_UX_review.md) | Current prioritized UI/UX audit and fix status |
+| [`18_UI_UX_REVIEW.md`](18_UI_UX_REVIEW.md) | Current prioritized UI/UX audit and fix status |
 
 ## Historical Records
 

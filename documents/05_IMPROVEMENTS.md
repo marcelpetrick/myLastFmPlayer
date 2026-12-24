@@ -2,7 +2,7 @@
 
 > **Historical record:** This is the original running improvement log. It mixes fixed
 > items with ideas captured during development and is not the current backlog. The core
-> product is complete. Use [`../UI_UX_review.md`](../UI_UX_review.md) for the current
+> product is complete. Use [`18_UI_UX_REVIEW.md`](18_UI_UX_REVIEW.md) for the current
 > prioritized UI/UX findings and the issue tracker for active work.
 
 ## General
