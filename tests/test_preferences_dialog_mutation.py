@@ -297,3 +297,14 @@ def test_dialog_size_is_content_plus_margins_frame_buttons_and_spacing(qapp, mon
     assert content.width() >= 900
     assert dialog.width() == content.width() + 16 + 16 + 2 * frame
     assert dialog.height() == content.height() + dialog.buttons.sizeHint().height() + 16 + 16 + 12
+
+
+def test_reject_cancels_workers_even_when_the_service_is_gone(qapp) -> None:
+    dialog = PreferencesDialog(None, None)  # type: ignore[arg-type]
+    worker = BackgroundCallWorker(lambda: None)
+    dialog._active_auth_workers = [worker]
+
+    dialog.reject()
+
+    assert worker.is_cancelled
+    assert dialog.result() == PreferencesDialog.DialogCode.Rejected

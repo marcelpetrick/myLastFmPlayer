@@ -56,7 +56,8 @@ Local project pipeline:
   5. Report translation completion for each Qt .ts catalog
   6. Check required documentation
   7. Build Sphinx documentation with warnings treated as errors
-  8. Run pytest with coverage and generate htmlcov/index.html
+  8. Run pytest with coverage, generate htmlcov/index.html, and require at least
+     99% line coverage and 99% branch coverage, each on its own
   9. Open generated HTML reports when possible
   10. Remove stale package build artifacts
   11. Build source and wheel distributions
@@ -291,6 +292,8 @@ prepare_report_directory() {
         "${PIPELINE_LOG_DIR}/build.log" \
         "${PIPELINE_LOG_DIR}/clean-build.log" \
         "${PIPELINE_LOG_DIR}/coverage.xml" \
+        "${PIPELINE_LOG_DIR}/coverage-gate.log" \
+        "${PIPELINE_LOG_DIR}/coverage-score.json" \
         "${PIPELINE_LOG_DIR}/dependencies.log" \
         "${PIPELINE_LOG_DIR}/docs.log" \
         "${PIPELINE_LOG_DIR}/environment.txt" \
@@ -454,6 +457,19 @@ build_sphinx_documentation() {
     return 1
 }
 
+run_coverage_gate() {
+    log "Checking line and branch coverage separately."
+    local log_path="${PIPELINE_LOG_DIR}/coverage-gate.log"
+    local gate_status=0
+
+    run_with_log \
+        "${log_path}" \
+        "${PYTHON}" tools/coverage_gate.py \
+        "${PIPELINE_LOG_DIR}/coverage.xml" 99 "${PIPELINE_LOG_DIR}/coverage-score.json" || gate_status=1
+    TESTS_DETAILS+="; $(sed -E 's/ coverage gate: / /; s/,.*/)/' "${log_path}" | paste -sd ' ')"
+    return "${gate_status}"
+}
+
 run_tests_with_coverage() {
     log "Running pytest with coverage."
     local log_path="${PIPELINE_LOG_DIR}/pytest.log"
@@ -464,7 +480,8 @@ run_tests_with_coverage() {
         --junitxml="${PIPELINE_LOG_DIR}/junit.xml" \
         --cov-report="xml:${PIPELINE_LOG_DIR}/coverage.xml"; then
         TESTS_DETAILS="$(extract_test_details "${log_path}")"
-        return 0
+        run_coverage_gate
+        return
     fi
 
     TESTS_DETAILS="$(extract_test_details "${log_path}")"

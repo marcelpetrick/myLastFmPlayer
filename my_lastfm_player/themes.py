@@ -50,7 +50,7 @@ def apply_theme(app: QApplication, mode: ThemeMode) -> None:
                 text=QColor(28, 60, 50),
                 accent=QColor(42, 157, 116),
             )
-        case ThemeMode.LIGHT:
+        case _:
             palette = style.standardPalette()
     app.setPalette(palette)
 

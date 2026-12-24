@@ -1439,3 +1439,141 @@ def test_seek_reports_whole_seconds(env, playback) -> None:
     env.controller.seek_playback(100_000)
 
     assert "Seeked playback to 100 seconds." in env.feedback()
+
+
+# --- branches that must leave state alone ----------------------------------------------
+
+
+def test_request_worker_stop_uses_the_stop_method_of_each_worker_kind(env) -> None:
+    workers = [FetchWorker("alice"), LookupWorker("alice"), DownloadWorker("alice")]
+
+    for worker in [*workers, SimpleNamespace(username="alice")]:
+        env.controller._request_worker_stop(worker)
+
+    assert [worker.events for worker in workers] == [
+        ["stop_fetch"],
+        ["stop_lookup"],
+        ["stop_download"],
+    ]
+
+
+def test_cancel_reports_a_worker_of_an_unknown_kind_without_stopping_it(env) -> None:
+    unknown = Worker("alice")
+    env.controller._active_workers = [unknown]  # type: ignore[list-item]
+
+    env.controller._cancel_work_for_username("alice")
+
+    assert unknown.events == []
+    assert "Stopping background work for alice; completed items remain saved." in env.feedback()
+
+
+def test_first_username_commit_has_no_previous_work_to_cancel(env) -> None:
+    cancelled = record(env, "_cancel_work_for_username")
+    env.controller._workflow_username = ""
+    env.controller._workflow_generation = 5
+
+    env.controller._commit_workflow_username("bob")
+
+    assert cancelled == []
+    assert env.controller._workflow_generation == 6
+    assert env.controller._workflow_username == "bob"
+
+
+@pytest.mark.parametrize("outcome", ["result", "error"])
+def test_preflight_starts_no_lookup_when_the_table_stays_empty(env, outcome) -> None:
+    lookups = record(env, "_start_automatic_lookup")
+    fetches = record(env, "_start_fresh_fetch")
+    env.monkeypatch.setattr(env.window, "tracks", list)
+    cached = [Track(artist="A", title="T")]
+    env.controller._fetch_preflight_username = "alice"
+
+    if outcome == "result":
+        env.controller._handle_fetch_preflight_result("alice", 0, cached, 1)
+    else:
+        env.controller._handle_fetch_preflight_error("alice", 0, cached, RuntimeError("offline"))
+
+    assert lookups == []
+    assert fetches == []
+
+
+def test_forgetting_an_unknown_background_worker_keeps_the_active_ones(env) -> None:
+    active = object()
+    env.controller._active_background_workers = [active]  # type: ignore[list-item]
+
+    env.controller._forget_background_worker(object())  # type: ignore[arg-type]
+
+    assert env.controller._active_background_workers == [active]
+
+
+def test_forgetting_an_unknown_artist_image_worker_keeps_the_active_ones(env) -> None:
+    active = object()
+    env.controller._active_artist_image_workers = [active]  # type: ignore[list-item]
+
+    env.controller._forget_artist_image_worker(object())  # type: ignore[arg-type]
+
+    assert env.controller._active_artist_image_workers == [active]
+
+
+def test_stop_youtube_work_leaves_a_running_fetch_alone(env) -> None:
+    env.spy("set_youtube_work_state")
+    fetch = FetchWorker("alice")
+    env.controller._active_workers = [fetch]  # type: ignore[list-item]
+
+    env.controller.stop_youtube_work()
+
+    assert fetch.events == []
+    env.window.set_youtube_work_state.assert_called_once_with(active=False, stopping=False)
+
+
+def test_unlove_without_a_service_sends_nothing(env) -> None:
+    submitted = record(env, "_submit_background_call")
+    env.monkeypatch.setattr(
+        env.controller, "_unlove_availability", lambda: UnloveAvailability(enabled=True)
+    )
+    env.controller._scrobbling_service = None
+
+    env.controller.unlove_track("key")
+
+    assert submitted == []
+    assert env.controller._unlove_in_flight is None
+
+
+def test_forget_lookup_worker_continues_pending_lookup_and_download(env) -> None:
+    record(env, "_update_youtube_work_state")
+    lookups = record(env, "_ensure_automatic_lookup")
+    downloads = record(env, "_ensure_automatic_download")
+    env.repository.save_tracks(
+        "alice",
+        [
+            Track(artist="A", title="Waiting"),
+            Track(artist="B", title="Found", youtube_url="u", status=TrackStatus.QUEUED),
+        ],
+    )
+    worker = LookupWorker("alice")
+    env.controller._active_workers = [worker]  # type: ignore[list-item]
+    env.controller._pending_lookup_users = {"alice"}
+
+    env.controller._forget_worker(worker)  # type: ignore[arg-type]
+
+    assert lookups == [("alice", 2)]
+    assert downloads == [("alice",)]
+
+
+def test_forget_lookup_worker_without_pending_lookup_only_downloads(env) -> None:
+    record(env, "_update_youtube_work_state")
+    lookups = record(env, "_ensure_automatic_lookup")
+    downloads = record(env, "_ensure_automatic_download")
+    env.repository.save_tracks(
+        "alice",
+        [
+            Track(artist="A", title="Waiting"),
+            Track(artist="B", title="Found", youtube_url="u", status=TrackStatus.QUEUED),
+        ],
+    )
+    worker = LookupWorker("alice")
+    env.controller._active_workers = [worker]  # type: ignore[list-item]
+
+    env.controller._forget_worker(worker)  # type: ignore[arg-type]
+
+    assert lookups == []
+    assert downloads == [("alice",)]

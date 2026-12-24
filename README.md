@@ -31,7 +31,7 @@ Click the preview to open the full recording.
 
 ## Product Status
 
-Current version: `0.0.217` — fully functional and actively maintained
+Current version: `0.0.218` — fully functional and actively maintained
 
 **Recent highlights:** right-click a track and choose **Unlove on Last.fm…** to remove
 duplicate loves from your Last.fm account after an explicit confirmation (see
@@ -114,7 +114,7 @@ Create an isolated environment and install the downloaded wheel:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/my_lastfm_player-0.0.217-py3-none-any.whl
+python -m pip install /path/to/my_lastfm_player-0.0.218-py3-none-any.whl
 my-lastfm-player
 ```
 
@@ -304,8 +304,8 @@ catalog), and an import/version check.
 Omit `--noRun` to also launch the installed application once; add `--noOpen` to keep
 the Sphinx and coverage reports from opening in a browser.
 
-Quality targets are **at least 99% line+branch coverage** and **at least 99%
-mutation score**. Mutation testing checks that the tests do more than execute the
+Quality targets are **at least 99% line coverage**, **at least 99% branch coverage**,
+and **at least 99% mutation score**. Mutation testing checks that the tests do more than execute the
 code: mutmut makes small faults in the source and expects a test (or mypy) to reject
 each. Run the gate on its own or as an opt-in pipeline stage:
 

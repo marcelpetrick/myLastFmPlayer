@@ -22,7 +22,8 @@ Practices that apply whenever an AI agent contributes to this repository.
   - Docs — `tools/check_docs.py`: required files, Markdown hygiene, README snippets,
     no release numbers in the current requirements and architecture documents
   - Sphinx — 0 warnings
-  - Tests + Coverage — 99 % minimum line + branch coverage
+  - Tests + Coverage — 99 % minimum line coverage and 99 % minimum branch coverage,
+    checked separately by `tools/coverage_gate.py`
   - Package build, wheel install, and import check
 - Never commit on a red pipeline. Fix the failure first.
 - Mutation score target is 99 % (`tools/run_mutation_tests.sh` or

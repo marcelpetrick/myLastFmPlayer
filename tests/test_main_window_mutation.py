@@ -13,7 +13,18 @@ from html import escape
 from math import ceil
 
 import pytest
-from PyQt6.QtCore import QBuffer, QByteArray, QEvent, QIODevice, QPointF, QSize, Qt, QTime
+from PyQt6.QtCore import (
+    QBuffer,
+    QByteArray,
+    QEvent,
+    QIODevice,
+    QModelIndex,
+    QPoint,
+    QPointF,
+    QSize,
+    Qt,
+    QTime,
+)
 from PyQt6.QtGui import (
     QColor,
     QImage,
@@ -883,3 +894,85 @@ def test_open_source_licenses_plain_text(qapp) -> None:
     assert MainWindow().open_source_licenses_plain_text() == "\n\n".join(
         f"{name} - {text}" for name, text in LICENSES
     )
+
+
+# --- branches that must leave state alone --------------------------------------------
+
+
+def test_context_menu_needs_a_track_key(qapp, monkeypatch) -> None:
+    window = MainWindow()
+    window.set_tracks([Track(artist="A", title="T")])
+    index = window.track_sort_model.index(0, 0)
+    menus: list[object] = []
+    monkeypatch.setattr(window.track_table, "indexAt", lambda _pos: index)
+    monkeypatch.setattr(window.track_model, "data", lambda *_args: None)
+    monkeypatch.setattr(mw, "QMenu", lambda *args: menus.append(args))
+
+    window._show_track_context_menu(QPoint(1, 1))
+
+    assert menus == []
+
+
+def test_retry_without_a_selected_track_requests_nothing(qapp) -> None:
+    window = MainWindow()
+    requested: list[str] = []
+    window.retry_download_requested.connect(requested.append)
+
+    window._retry_selected_track()
+
+    assert requested == []
+
+
+def test_selection_of_a_track_hidden_by_the_filter_is_not_restored(qapp) -> None:
+    window = MainWindow()
+    track = Track(artist="Hidden", title="T")
+    window.set_tracks([track, Track(artist="Visible", title="T")])
+    window._set_track_filter_text("Visible")
+    window.track_table.clearSelection()
+
+    window._restore_track_selection(track.cache_key, 0)
+
+    assert window.selected_track() is None
+
+
+def test_idle_youtube_button_requests_nothing(qapp) -> None:
+    window = MainWindow()
+    requested: list[str] = []
+    window.youtube_stop_requested.connect(lambda: requested.append("stop"))
+    window.youtube_resume_requested.connect(lambda: requested.append("resume"))
+    window.set_youtube_work_state(active=False)
+
+    window._handle_youtube_work_button()
+
+    assert requested == []
+
+
+def test_downloaded_track_search_skips_rows_without_a_source(qapp, monkeypatch) -> None:
+    window = MainWindow()
+    window.set_tracks([Track(artist="A", title="T", status=TrackStatus.DOWNLOADED)])
+    monkeypatch.setattr(window.track_sort_model, "mapToSource", lambda _index: QModelIndex())
+
+    assert window.first_or_random_downloaded_track() is None
+
+
+def test_language_can_be_set_without_a_translation_manager(qapp) -> None:
+    window = MainWindow()
+    changed: list[bool] = []
+    window.language_changed.connect(lambda: changed.append(True))
+
+    window.set_language("de")
+
+    assert window.translation_manager is None
+    assert changed == [True]
+    assert window.language_actions["en"].isChecked()  # the texts stay English
+
+
+def test_retranslation_keeps_the_text_of_a_running_stage(qapp) -> None:
+    window = MainWindow()
+    window.set_stage_progress("lookup", 40, "Checking")
+    before = _bar_formats(window)
+
+    window.retranslate_ui()
+
+    assert _bar_formats(window) == before
+    assert any("Checking" in text for text in before)

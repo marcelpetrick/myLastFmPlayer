@@ -1326,7 +1326,7 @@ class ApplicationController(QObject):  # pylint: disable=too-many-instance-attri
             self._start_priority_download(username, self._pending_retry_cache_key)
         elif self._has_download_candidates(current_tracks):
             self._ensure_automatic_download(username)
-        elif not self._has_download_candidates(current_tracks):
+        else:
             self._report_user_action(
                 translate("ApplicationController", "No queued tracks are ready for download.")
             )
