@@ -56,7 +56,7 @@ def test_cancellable_command_decodes_output_as_utf8_text(monkeypatch) -> None:
     captured: dict = {}
 
     class FakePopen:
-        pid = 1
+        pid = 4242
         returncode = 0
 
         def __init__(self, command, **kwargs) -> None:
@@ -66,6 +66,9 @@ def test_cancellable_command_decodes_output_as_utf8_text(monkeypatch) -> None:
             return "out", "err"
 
     monkeypatch.setattr(youtube_work.subprocess, "Popen", FakePopen)
+    # A mutant that always times out would signal this fake pid for real; with pid 1,
+    # killpg() is kill(-1) and hits every process of the user.
+    monkeypatch.setattr(youtube_work.os, "killpg", lambda _pid, _sig: None)
 
     youtube_work.run_cancellable_command(["tool"], stop_event=None, timeout=5)
 

@@ -2023,7 +2023,7 @@ def test_controller_prepares_stale_downloaded_track_again(qapp, tmp_path) -> Non
         local_path=str(tmp_path / "missing.mp3"),
         status=TrackStatus.DOWNLOADED,
     )
-    controller = ApplicationController(window)
+    controller = ApplicationController(window, repository=JsonTrackRepository(data_dir=tmp_path))
     calls: list[tuple[str, str]] = []
     controller._start_priority_download = lambda username, cache_key: calls.append(  # type: ignore[method-assign]
         (username, cache_key)

@@ -153,7 +153,7 @@ def errors(env) -> list[str]:
 
 def test_open_artist_page_reports_firefox_success_without_fallback(qapp, monkeypatch) -> None:
     fallback: list[object] = []
-    monkeypatch.setattr(controller_module.QProcess, "startDetached", lambda *_args: (True, 1))
+    monkeypatch.setattr(controller_module.QProcess, "startDetached", lambda *_args: (True, 4242))
     monkeypatch.setattr(
         controller_module.QDesktopServices,
         "openUrl",

@@ -182,6 +182,18 @@ Connect Qt signals that carry arguments (`clicked`, `triggered`, …) to slots t
 take none through `lambda _checked=False: self.slot()`. mutmut wraps every method
 in a `*args` trampoline, so PyQt can no longer drop the extra argument itself.
 
+**Safety:** mutants run real code. A test with a fake process must stub every signal
+call (`os.killpg`, `os.kill`) and must never use pid 0 or 1: `killpg(0)` signals the
+test run itself, and on Linux `killpg(1)` is `kill(-1)`, which signals every process of
+the user and logs them out. A session-wide guard in `tests/conftest.py` enforces this
+for `os.killpg`: it refuses every target that is not an unreaped child of the test
+process. `os.kill` has no such guard. `youtube_work` itself refuses pids of 1 or lower.
+`tools/run_mutation_tests.sh` also runs mutmut in its own PID namespace, where it cannot
+reach other processes, and refuses to run without one (except on a GitHub runner). Always
+use that script; never start `mutmut run` directly, even though mutmut suggests it after a
+crash. The script also gives mutants an empty temporary home, and `tests/conftest.py`
+redirects the data and config directories, so no test touches the real library.
+
 ### Opt-in Network Tests
 
 The normal pipeline needs no internet access. The live checks are opt-in so the

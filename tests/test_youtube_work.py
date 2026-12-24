@@ -220,3 +220,23 @@ def test_sigkill_fallback_targets_the_process_group_of_the_child(monkeypatch) ->
     youtube_work._terminate_process(FakeProcess())  # type: ignore[arg-type]
 
     assert calls == [(4242, youtube_work.signal.SIGTERM), (4242, youtube_work.signal.SIGKILL)]
+
+
+@pytest.mark.parametrize("pid", [-1, 0, 1])
+def test_process_group_signal_refuses_pids_that_reach_other_processes(monkeypatch, pid) -> None:
+    calls: list[tuple[int, int]] = []
+    monkeypatch.setattr(youtube_work.os, "killpg", lambda *args: calls.append(args))
+
+    with pytest.raises(ValueError, match=f"^Refusing to signal process group {pid}$"):
+        youtube_work._signal_process_group(pid, youtube_work.signal.SIGTERM)
+
+    assert calls == []
+
+
+def test_process_group_signal_accepts_the_lowest_ordinary_pid(monkeypatch) -> None:
+    calls: list[tuple[int, int]] = []
+    monkeypatch.setattr(youtube_work.os, "killpg", lambda *args: calls.append(args))
+
+    youtube_work._signal_process_group(2, youtube_work.signal.SIGTERM)
+
+    assert calls == [(2, youtube_work.signal.SIGTERM)]

@@ -29,7 +29,7 @@ works with the offscreen Qt platform the suite already uses.
 1. **Configure** `[tool.mutmut]` in `pyproject.toml`: mutate `my_lastfm_player/`,
    run pytest with `--no-cov`, and copy the non-Python files the tests read
    (README, docs, tools, workflows) into mutmut's `mutants/` sandbox.
-2. **Baseline**: run `mutmut run` and record killed / survived / timeout counts.
+2. **Baseline**: run `tools/run_mutation_tests.sh` and record killed / survived / timeout counts.
 3. **Kill survivors** module by module, starting with pure logic (models, storage,
    settings, lastfm, scrobbling, download, youtube) and finishing with the
    controller. Each survivor is resolved in one of three ways:

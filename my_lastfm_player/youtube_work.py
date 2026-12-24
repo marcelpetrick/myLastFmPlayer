@@ -127,15 +127,27 @@ def _terminate_process(process: subprocess.Popen[str]) -> None:
     if os.name == "nt":  # pragma: no cover, no mutate - Windows-only branch
         process.terminate()
     else:
-        os.killpg(process.pid, signal.SIGTERM)
+        _signal_process_group(process.pid, signal.SIGTERM)
     try:
         process.communicate(timeout=PROCESS_TERMINATE_SECONDS)
     except subprocess.TimeoutExpired:
         if os.name == "nt":  # pragma: no cover, no mutate - Windows-only branch
             process.kill()
         else:
-            os.killpg(process.pid, signal.SIGKILL)
+            _signal_process_group(process.pid, signal.SIGKILL)
         process.communicate()
+
+
+def _signal_process_group(pid: int, sig: signal.Signals) -> None:
+    """Signal the group led by a started process, and never a wider target.
+
+    ``killpg(0)`` signals our own group, and on Linux ``killpg(1)`` is ``kill(-1)``,
+    which signals every process of the user.
+    """
+
+    if pid <= 1:
+        raise ValueError(f"Refusing to signal process group {pid}")
+    os.killpg(pid, sig)
 
 
 def _clamp_limit(limit: int) -> int:
