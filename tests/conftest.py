@@ -121,12 +121,9 @@ def isolated_user_data(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Non
     """Keep tests, and mutants run by them, away from the user's real library and settings.
 
     A controller built without a repository would otherwise write to the real data
-    directory. Only the opt-in live write test reads the real credentials.
+    directory. The redirect is unconditional.
     """
 
-    if os.environ.get("MY_LASTFM_PLAYER_RUN_LASTFM_WRITE_E2E") == "1":
-        yield
-        return
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("XDG_DATA_HOME", str(tmp_path_factory.mktemp("xdg-data")))
         patch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("xdg-config")))

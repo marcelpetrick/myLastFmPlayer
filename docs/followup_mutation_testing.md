@@ -30,7 +30,7 @@ flowchart LR
 
 | Tool | Status (2026-11) | Decision |
 | --- | --- | --- |
-| **mutmut 3.8.1** | Active; pytest-native; `pyproject.toml` config; per-function test selection; incremental cache; parallel workers | **Chosen** |
+| **mutmut 3.10.0** | Active; pytest-native; `pyproject.toml` config; per-function test selection; incremental cache; parallel workers | **Chosen** |
 | cosmic-ray 8.9.0 | Active; session database; distributed execution | Heavier than this project needs |
 | poodle 1.4.0 | Small project | Fewer operators, smaller community |
 | mutatest 3.1.0 | Unmaintained | Rejected |
@@ -39,7 +39,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["Pin mutmut==3.8.1 in the dev extras"] --> B["Configure [tool.mutmut]<br/>in pyproject.toml"]
+    A["Pin mutmut==3.10.0 in the dev extras"] --> B["Configure [tool.mutmut]<br/>in pyproject.toml"]
     B --> C["First run"]
     C -->|"Qt abort during stats"| D["Find cause: slot arity<br/>hidden by trampoline"]
     D --> E["Fix 8 signal connections<br/>+ conftest excepthook"]

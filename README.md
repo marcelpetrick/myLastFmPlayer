@@ -32,7 +32,7 @@ Click the preview to open the full recording.
 
 ## Product Status
 
-Current version: `0.0.221` — fully functional and actively maintained
+Current version: `0.0.222` — fully functional and actively maintained
 
 **Recent highlights:** right-click a track and choose **Unlove on Last.fm…** to remove
 duplicate loves from your Last.fm account after an explicit confirmation (see
@@ -115,7 +115,7 @@ Create an isolated environment and install the downloaded wheel:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/my_lastfm_player-0.0.221-py3-none-any.whl
+python -m pip install /path/to/my_lastfm_player-0.0.222-py3-none-any.whl
 my-lastfm-player
 ```
 
@@ -308,9 +308,9 @@ the Sphinx and coverage reports from opening in a browser.
 Quality targets are **at least 99% line coverage**, **at least 99% branch coverage**,
 and **at least 99% mutation score**. Mutation testing checks that the tests do more than execute the
 code: mutmut makes small faults in the source and expects a test (or mypy) to reject
-each. GitHub Actions enforces all three on every push to `master` and publishes the
-measured values as the badges above. Run the mutation gate locally on its own or as an
-opt-in pipeline stage:
+each. GitHub Actions enforces all three on every push to `master`; the badges above
+show the measured values of the last passing run there. Run the mutation gate locally on
+its own or as an opt-in pipeline stage:
 
 ```sh
 tools/run_mutation_tests.sh

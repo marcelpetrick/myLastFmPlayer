@@ -16,13 +16,15 @@ import pytest
 
 from my_lastfm_player.app_credentials import lastfm_api_credentials
 from my_lastfm_player.scrobbling import ScrobblingService
-from my_lastfm_player.storage import JsonTrackRepository
+from my_lastfm_player.storage import JsonTrackRepository, default_data_dir
 
 LIVE_LASTFM_WRITE_ENV = "MY_LASTFM_PLAYER_RUN_LASTFM_WRITE_E2E"
 SENTINEL_ARTIST = "Kevin MacLeod"
 SENTINEL_TITLE = "Monkeys Spinning Monkeys"
 POLL_TIMEOUT_SECONDS = 30.0
 POLL_INTERVAL_SECONDS = 2.0
+# Resolved at import, before the session fixture redirects XDG_DATA_HOME.
+REAL_DATA_DIR = default_data_dir()
 
 
 def _wait_for_loved_state(service: ScrobblingService, expected: bool) -> bool:
@@ -40,7 +42,7 @@ def _wait_for_loved_state(service: ScrobblingService, expected: bool) -> bool:
     reason=f"set {LIVE_LASTFM_WRITE_ENV}=1 to run the live Last.fm love/unlove e2e test",
 )
 def test_live_lastfm_love_then_unlove_round_trip(capsys: pytest.CaptureFixture[str]) -> None:
-    credentials = JsonTrackRepository().load_credentials()
+    credentials = JsonTrackRepository(data_dir=REAL_DATA_DIR).load_credentials()
     app_credentials = lastfm_api_credentials()
     service = ScrobblingService(
         api_key=app_credentials.api_key,
@@ -84,7 +86,7 @@ def test_live_lastfm_unlove_through_the_app(
     from my_lastfm_player.models import Track  # noqa: PLC0415
     from my_lastfm_player.ui import main_window as main_window_module  # noqa: PLC0415
 
-    credentials = JsonTrackRepository().load_credentials()
+    credentials = JsonTrackRepository(data_dir=REAL_DATA_DIR).load_credentials()
     app_credentials = lastfm_api_credentials()
     service = ScrobblingService(
         api_key=app_credentials.api_key,

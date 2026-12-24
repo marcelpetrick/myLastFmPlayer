@@ -2,9 +2,10 @@
 
 How myLastFmPlayer keeps a Python/PyQt6 app correct: every commit passes one local
 pipeline (lint, types, docs, tests at 99% coverage, packaging), the tests themselves
-are checked by mutation testing at 99.81%, and reviews follow a fixed, evidence-based
+are checked by mutation testing at 99.83%, and reviews follow a fixed, evidence-based
 format. Copy the parts below into another project in the order of the checklist at
-the end. Figures are as of release 0.0.212 (2026-11-17).
+the end. Unless a version is named, figures are as of release 0.0.212
+(2026-11-17); the described setup also includes later changes.
 
 ## At a glance
 
@@ -19,8 +20,9 @@ flowchart LR
     F --> G["Release<br/>publish, reinstall wheel"]
 ```
 
-A red pipeline sends the change back to its author; the slower mutation gate and the
-branch review run before each release, not on every commit.
+A red pipeline sends the change back to its author. The slower mutation gate runs
+locally before each release and in CI on every push; the branch review runs before each
+release.
 
 ## Code review
 
@@ -74,7 +76,7 @@ merged without the owner's OK.
 
 ## Testing
 
-One pytest suite (1,056 tests, about 5 s) covers logic, UI and packaging; it is
+One pytest suite (about 5 s) covers logic, UI and packaging; it is
 deterministic, needs no network, and runs headless (`QT_QPA_PLATFORM=offscreen`).
 Tests assert exact behaviour, not just that code ran.
 
@@ -138,8 +140,8 @@ with a reason, never left uncovered silently.
 
 The tests are themselves tested: mutmut plants small faults (mutants) and a test or the
 type checker must reject each one. The gate requires a mutation score of at least 99%;
-the last full run scored 99.81% (9,615 of 9,633 detected). The score rose
-64.95% → 80.62% → 84.22% → 90.04% → 99.81% over five steps.
+the last full run (v0.0.221) scored 99.83% (9,615 of 9,631 detected). The score first rose
+64.95% → 80.62% → 84.22% → 90.04% → 99.81% over four steps.
 
 **Tool and setup**
 
@@ -152,6 +154,8 @@ the last full run scored 99.81% (9,615 of 9,633 detected). The score rose
   the per-mutant results, because mutmut's own CI stats omit type-check catches.
   Opt-in local pipeline stage: `./localPipeline.sh --mutation`. A full run takes about
   15 minutes locally, so CI runs it as its own job on every push to the default branch.
+
+Abridged configuration:
 
 ```toml
 [tool.mutmut]
@@ -181,9 +185,12 @@ from the prebuilt `mutants/` copy:
 
 ```sh
 cd mutants
-MUTANT_UNDER_TEST='<mutant name>' QT_QPA_PLATFORM=offscreen \
+# A mutant is real code: isolate it from your processes and home directory.
+isolate=(unshare --user --map-current-user --pid --fork --kill-child --mount-proc
+  env HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen)
+"${isolate[@]}" MUTANT_UNDER_TEST='<mutant name>' \
   ../.venv/bin/python -m pytest -q --no-cov ../tests/test_<module>_mutation.py   # must FAIL
-MUTANT_UNDER_TEST=none.none ...                                                    # must PASS
+"${isolate[@]}" MUTANT_UNDER_TEST=none.none ...                                       # must PASS
 ```
 
 **Equivalent mutants** (no input can tell them apart) get
@@ -207,6 +214,10 @@ every file and subprocess pipe).
   timeouts instead of about 20). Measure only on an idle machine.
 - The type-check filter needs a mypy run with zero errors, otherwise mutmut
   misattributes existing errors to mutants.
+- Mutants run real code: run mutmut only isolated, through
+  `tools/run_mutation_tests.sh` (own PID namespace, empty home). Fake processes must
+  never use pid 0 or 1 or reach an unstubbed kill, because `killpg(1)` once ended a
+  whole user session.
 
 ## Static checks
 
@@ -216,7 +227,7 @@ versions are pinned exactly and bumped deliberately.
 | Tool | Bar | Notes |
 | --- | --- | --- |
 | Ruff | 0 violations (`E, F, I, UP, B, SIM`, line length 100) | Runs on source and tests |
-| Pylint | 10.00/10 on the package | A narrow, commented `disable` list in `pyproject.toml` |
+| Pylint | 10.00/10 on the package | A narrow `disable` list in `pyproject.toml` |
 | mypy | 0 errors | Disables only `union-attr` and `override`, both PyQt6 stub noise, with the reason in the config |
 
 Stub bugs are handled narrowly, never by loosening the whole config: a typing-only shim
@@ -237,7 +248,7 @@ and is checked by the pipeline.
 | `documents/00_REQUIREMENTS.md` | Implemented requirements | Markdown, no release numbers |
 | `documents/03_ARCHITECTURE.md` | Runtime architecture: components, threading, state machine, storage, quality tooling | Markdown + Mermaid diagrams, no release numbers |
 | `docs/architecture.rst` | Rendered C4 views (context, containers, components), state machine, design decisions | Sphinx + Graphviz |
-| `docs/api.rst` | API reference generated from docstrings, one entry per module | Sphinx autodoc |
+| `docs/api.rst` | API reference generated from docstrings, one entry per public module | Sphinx autodoc |
 | `docs/agents.md` | Authoritative contribution rules for humans and coding agents | Markdown |
 | `documents/07_AGENT_GUIDELINES.md` | Command reference, pipeline flowchart, module notes, conventions | Markdown + Mermaid |
 | `documents/16_MUTATION_TESTING.md`, `docs/followup_mutation_testing.md` | Plan, process, findings and results of a quality initiative | Markdown + Mermaid |
@@ -252,7 +263,7 @@ and is checked by the pipeline.
   numbers in the current-state documents, because those go stale on the next commit.
 - Sphinx builds with `-W --keep-going`: any warning fails the pipeline, so a renamed
   module breaks the API docs build.
-- Every new module is added to `docs/api.rst`; every new Qt signal is added to the
+- Every new public module is added to `docs/api.rst`; every new Qt signal is added to the
   autodoc `exclude-members` list.
 - After larger changes, every Markdown document is reviewed critically against the
   code: stale facts, wrong diagrams, broken links, contradictions between documents.
@@ -303,7 +314,7 @@ lands as its own commit.
 - [ ] One pipeline script that runs locally and in CI, with `--noRun`/`--noOpen` style
   flags and a stage summary
 - [ ] Pin every dependency exactly; record the dependency review as a repeatable step
-- [ ] Ruff and Pylint at zero findings, with a short commented disable list
+- [ ] Ruff and Pylint at zero findings, with a short disable list
 - [ ] pytest headless with `--cov-fail-under=99`, branch coverage, `precision = 2`, and a
   separate gate for the line and the branch ratio
 - [ ] `conftest.py` safety nets: fail the test on exceptions in callbacks/slots, check

@@ -76,10 +76,10 @@ Run `./localPipeline.sh --noRun` before every commit and ensure all mandatory
 stages pass. A red pipeline means no commit.
 
 Stages that must be green: Ruff lint, Pylint, mypy, docs check, Sphinx, tests and
-coverage, package build, wheel install, and the import check. Translation
-completeness is reported as `WARN` rather than `FAIL` by the script, but untranslated
-strings are still not allowed in a commit. The configured coverage gate in
-`pyproject.toml` is the source of truth for the required minimum.
+coverage, translation completeness, package build, wheel install, and the import
+check. An untranslated string is a `FAIL`. The separate line and branch coverage
+minimum is set in `localPipeline.sh` (`run_coverage_gate`), the combined one in
+`pyproject.toml`.
 
 `localPipeline.sh` is the canonical build workflow. It records each stage as
 `PASS`, `FAIL`, `SKIP`, or `WARN` and prints the complete summary at the end.

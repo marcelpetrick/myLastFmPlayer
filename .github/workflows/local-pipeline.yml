@@ -111,7 +111,8 @@ jobs:
 
       - name: List undetected mutants
         if: always()
-        run: .venv/bin/mutmut results || true
+        run: |
+          .venv/bin/mutmut results | grep -vE ': (caught by type check|timeout|segfault)$' || true
 
       - name: Upload mutation score
         if: always()

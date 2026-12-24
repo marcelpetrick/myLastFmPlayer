@@ -16,7 +16,7 @@ were was unknown.
 
 | Tool | State (2026-11) | Verdict |
 | --- | --- | --- |
-| **mutmut** 3.8.1 | Active, pytest-native, `pyproject.toml` config, runs only the tests that cover each mutated function, incremental cache, fork-based parallel workers | **Chosen** |
+| **mutmut** 3.10.0 | Active, pytest-native, `pyproject.toml` config, runs only the tests that cover each mutated function, incremental cache, fork-based parallel workers | **Chosen** |
 | cosmic-ray 8.9.0 | Active, session database, distributed execution | Heavier setup; built for large/distributed runs |
 | poodle 1.4.0 | Small project | Smaller community, fewer operators |
 | mutatest 3.1.0 | Unmaintained | Rejected |
