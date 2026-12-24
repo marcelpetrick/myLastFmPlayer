@@ -150,8 +150,8 @@ After a run, the HTML reports are at `htmlcov/index.html` and
 
 ### Mutation Testing
 
-Quality targets: line+branch coverage **at least 99%** (enforced by
-`--cov-fail-under=99` on every pipeline run) and a mutation score **at least 99%**
+Quality targets: line coverage and branch coverage **at least 99%** each (enforced by
+`tools/coverage_gate.py` on every pipeline run) and a mutation score **at least 99%**
 (enforced by `tools/run_mutation_tests.sh`, threshold `MUTATION_SCORE_MIN`).
 
 `tools/run_mutation_tests.sh` runs mutmut over `my_lastfm_player/` and fails when
@@ -159,7 +159,8 @@ the mutation score is below the threshold. mutmut runs mypy as its
 `type_check_command`, so a mutant mypy rejects counts as detected, like killed,
 timed-out, and crashing mutants. `tools/mutation_score.py` computes the score from
 `mutants/**/*.meta`, prints it, and writes `mutants/mutation-score.json`. The gate is
-opt-in in the pipeline (`--mutation`) because a full run takes minutes; run it when
+opt-in in the local pipeline (`--mutation`) because a full run takes minutes, while CI
+runs it on every push to the default branch; run it locally when
 tests or tested logic change, and before every release. Pass a mutant glob such as
 `"my_lastfm_player.storage*"` to re-check one module, and `--report-only` to
 re-print the last summary. `.venv/bin/mutmut results` lists survivors. Plan and

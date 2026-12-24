@@ -112,8 +112,10 @@ Tests assert exact behaviour, not just that code ran.
 
 ## Coverage
 
-Line and branch coverage must stay at 99% or above on every commit (currently 99.52%);
-the gate lives in `pyproject.toml`, so it applies wherever pytest runs.
+Line coverage and branch coverage must each stay at 99% or above on every commit
+(currently both 100%). `--cov-fail-under` in `pyproject.toml` applies wherever pytest
+runs, but it checks one combined number: 99.53% once hid a branch coverage of 97.85%.
+The pipeline therefore also runs `tools/coverage_gate.py`, which checks each ratio alone.
 
 ```toml
 [tool.pytest.ini_options]
@@ -141,15 +143,15 @@ the last full run scored 99.81% (9,615 of 9,633 detected). The score rose
 
 **Tool and setup**
 
-- mutmut 3.8.1 (active, pytest-native, configured in `pyproject.toml`); cosmic-ray was
+- mutmut 3.10.0 (active, pytest-native, configured in `pyproject.toml`); cosmic-ray was
   too heavy, mutatest is unmaintained.
 - Score = (killed + caught by mypy + timeout + crashed) / all mutants. Survivors,
   suspicious and untested mutants count against it.
 - `tools/run_mutation_tests.sh` runs mutmut with all cores and fails below
   `MUTATION_SCORE_MIN` (default 99); `tools/mutation_score.py` computes the score from
   the per-mutant results, because mutmut's own CI stats omit type-check catches.
-  Opt-in pipeline stage: `./localPipeline.sh --mutation`. A full run takes about
-  15 minutes, so it runs before releases, not on every commit.
+  Opt-in local pipeline stage: `./localPipeline.sh --mutation`. A full run takes about
+  15 minutes locally, so CI runs it as its own job on every push to the default branch.
 
 ```toml
 [tool.mutmut]
@@ -302,7 +304,8 @@ lands as its own commit.
   flags and a stage summary
 - [ ] Pin every dependency exactly; record the dependency review as a repeatable step
 - [ ] Ruff and Pylint at zero findings, with a short commented disable list
-- [ ] pytest headless with `--cov-fail-under=99`, branch coverage, `precision = 2`
+- [ ] pytest headless with `--cov-fail-under=99`, branch coverage, `precision = 2`, and a
+  separate gate for the line and the branch ratio
 - [ ] `conftest.py` safety nets: fail the test on exceptions in callbacks/slots, check
   UI strings against the translation catalog (if the app is translated)
 - [ ] Golden files for drawn or generated output, snapshot tests for UI construction

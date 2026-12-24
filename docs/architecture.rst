@@ -522,7 +522,7 @@ and the mutation gate runs only with ``--mutation``.
        tr     [label="Translation\ncompleteness\n0 untranslated"];
        docs   [label="tools/check_docs.py"];
        sphinx [label="Sphinx\n-W --keep-going"];
-       tests  [label="pytest\n>= 99% line + branch"];
+       tests  [label="pytest\n>= 99% line, >= 99% branch"];
        build  [label="sdist + wheel"];
        inst   [label="wheel install\n+ import check"];
        mut    [label="Mutation gate\n>= 99%\n(--mutation)",

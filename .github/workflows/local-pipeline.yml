@@ -38,7 +38,15 @@ jobs:
           sudo apt-get install -y graphviz libegl1 libpulse0 libva-drm2 libxcb-cursor0 libxkbcommon-x11-0
 
       - name: Run local pipeline without GUI launch
-        run: ./localPipeline.sh --noRun --noOpen
+        run: ./localPipeline.sh --noRun --noOpen --report-dir "${RUNNER_TEMP}/pipeline-report"
+
+      - name: Upload coverage scores
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-score
+          path: ${{ runner.temp }}/pipeline-report/coverage-score.json
+          if-no-files-found: ignore
 
       - name: Upload package artifacts
         if: always()
@@ -63,3 +71,103 @@ jobs:
           name: sphinx-html
           path: docs/_build/html
           if-no-files-found: ignore
+
+  mutation:
+    name: Mutation testing gate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      QT_QPA_PLATFORM: offscreen
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz libegl1 libpulse0 libva-drm2 libxcb-cursor0 libxkbcommon-x11-0
+
+      - name: Install the project with development dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -e ".[dev]"
+
+      # The progress spinner redraws one line; keep only its last state in the log.
+      - name: Run the mutation gate
+        run: |
+          set -o pipefail
+          tools/run_mutation_tests.sh > "${RUNNER_TEMP}/mutation.log" 2>&1 && status=0 || status=$?
+          tr '\r' '\n' < "${RUNNER_TEMP}/mutation.log" | tail -n 40
+          exit "${status}"
+
+      - name: List undetected mutants
+        if: always()
+        run: .venv/bin/mutmut results || true
+
+      - name: Upload mutation score
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: mutation-score
+          path: mutants/mutation-score.json
+          if-no-files-found: ignore
+
+  badges:
+    name: Publish badge data
+    needs: [local-pipeline, mutation]
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: badge-data
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Download measured scores
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: ${{ runner.temp }}/scores
+
+      # The data lives on its own branch, so publishing never adds commits to the
+      # default branch or triggers this workflow again.
+      - name: Update the badges branch
+        run: |
+          set -euo pipefail
+          head="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
+          if [[ "${head}" != "${GITHUB_SHA}" ]]; then
+            echo "A newer commit is on ${GITHUB_REF_NAME}; its own run publishes the badges."
+            exit 0
+          fi
+          worktree="${RUNNER_TEMP}/badges"
+          if git fetch --depth 1 origin badges; then
+            git worktree add --detach "${worktree}" FETCH_HEAD
+          else
+            git worktree add --orphan -b badges "${worktree}"
+          fi
+          python3 tools/write_badges.py \
+            "${RUNNER_TEMP}/scores/coverage-score/coverage-score.json" \
+            "${RUNNER_TEMP}/scores/mutation-score/mutation-score.json" \
+            "${worktree}"
+          cd "${worktree}"
+          git add -- *.json
+          if git diff --cached --quiet; then
+            echo "The scores did not change."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(badges): update quality scores for ${GITHUB_SHA::7}"
+          git push origin HEAD:refs/heads/badges

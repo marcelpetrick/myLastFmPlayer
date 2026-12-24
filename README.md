@@ -6,8 +6,9 @@
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](LICENSE)
 [![Python 3.14+](https://img.shields.io/badge/Python-3.14%2B-3776ab.svg)](https://www.python.org/)
 [![PyQt 6.12.2](https://img.shields.io/badge/PyQt-6.12.2-41cd52.svg)](https://www.riverbankcomputing.com/software/pyqt/)
-[![Coverage: 99%](https://img.shields.io/badge/coverage-99%25-brightgreen.svg)](pyproject.toml)
-[![Mutation score: 99.8%](https://img.shields.io/badge/mutation%20score-99.8%25-brightgreen.svg)](docs/followup_mutation_testing.md)
+[![Line coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/marcelpetrick/myLastFmPlayer/badges/line-coverage.json)](https://github.com/marcelpetrick/myLastFmPlayer/actions/workflows/local-pipeline.yml?query=branch%3Amaster)
+[![Branch coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/marcelpetrick/myLastFmPlayer/badges/branch-coverage.json)](https://github.com/marcelpetrick/myLastFmPlayer/actions/workflows/local-pipeline.yml?query=branch%3Amaster)
+[![Mutation score](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/marcelpetrick/myLastFmPlayer/badges/mutation-score.json)](https://github.com/marcelpetrick/myLastFmPlayer/actions/workflows/local-pipeline.yml?query=branch%3Amaster)
 [![Type checked: mypy](https://img.shields.io/badge/type%20checked-mypy-2a6db2.svg)](pyproject.toml)
 
 `myLastFmPlayer` is a fully functional, actively maintained Linux desktop product that
@@ -31,7 +32,7 @@ Click the preview to open the full recording.
 
 ## Product Status
 
-Current version: `0.0.218` — fully functional and actively maintained
+Current version: `0.0.219` — fully functional and actively maintained
 
 **Recent highlights:** right-click a track and choose **Unlove on Last.fm…** to remove
 duplicate loves from your Last.fm account after an explicit confirmation (see
@@ -114,7 +115,7 @@ Create an isolated environment and install the downloaded wheel:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/my_lastfm_player-0.0.218-py3-none-any.whl
+python -m pip install /path/to/my_lastfm_player-0.0.219-py3-none-any.whl
 my-lastfm-player
 ```
 
@@ -307,7 +308,9 @@ the Sphinx and coverage reports from opening in a browser.
 Quality targets are **at least 99% line coverage**, **at least 99% branch coverage**,
 and **at least 99% mutation score**. Mutation testing checks that the tests do more than execute the
 code: mutmut makes small faults in the source and expects a test (or mypy) to reject
-each. Run the gate on its own or as an opt-in pipeline stage:
+each. GitHub Actions enforces all three on every push to `master` and publishes the
+measured values as the badges above. Run the mutation gate locally on its own or as an
+opt-in pipeline stage:
 
 ```sh
 tools/run_mutation_tests.sh

@@ -173,8 +173,8 @@ Per-module baseline:
 
 | Gate | Threshold | Enforced by |
 | --- | --- | --- |
-| Line + branch coverage | **≥ 99%** | `--cov-fail-under=99` on every `./localPipeline.sh` run |
-| Mutation score | **≥ 99%** | `tools/run_mutation_tests.sh` (`MUTATION_SCORE_MIN`, default 99); opt-in pipeline stage `--mutation` |
+| Line coverage and branch coverage, each | **≥ 99%** | `tools/coverage_gate.py` on every `./localPipeline.sh` run |
+| Mutation score | **≥ 99%** | `tools/run_mutation_tests.sh` (`MUTATION_SCORE_MIN`, default 99); CI job on every push, opt-in local stage `--mutation` |
 
 Mutation score = (killed + caught by mypy + timeout + crashed) / all mutants.
 Survivors, suspicious and untested mutants count against it.

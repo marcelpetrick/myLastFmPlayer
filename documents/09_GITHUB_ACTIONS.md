@@ -10,8 +10,19 @@
 - **Manual Release** (`manual-release.yml`) accepts an explicit version, rebuilds and
   verifies every artifact, and can publish the matching tag and GitHub Release.
 
-Neither workflow runs the opt-in mutation-testing gate; run
-`tools/run_mutation_tests.sh` locally before a release. The repository contains no
+Besides the pipeline replica, **Local Pipeline** has two more jobs:
+
+- **Mutation testing gate** runs `tools/run_mutation_tests.sh` on every push and manual
+  dispatch and fails below a 99% mutation score. Pull requests skip it because it takes
+  much longer than the pipeline. Its log ends with the list of undetected mutants.
+- **Publish badge data** runs after both gates passed on the default branch. It writes the
+  measured line coverage, branch coverage, and mutation score to the `badges` branch,
+  which the README badges read through shields.io. That branch holds only this data and
+  never triggers a workflow. A run whose commit is no longer the newest publishes nothing.
+
+**Manual Release** does not repeat the mutation gate, so wait for the green push run of
+the release commit first. Both workflows install the system libraries that the Qt wheels
+expect; Qt Multimedia needs `libva-drm2`. The repository contains no
 CodeQL workflow file; any CodeQL code scanning comes from GitHub's repository-level
 default setup.
 
@@ -24,7 +35,8 @@ Before dispatching a release:
 3. Update the README current version.
 4. Run the complete local pipeline successfully, including the mutation gate
    (`./localPipeline.sh --noRun --noOpen --mutation`).
-5. Commit with the matching `(vX.Y.Z)` suffix and push the commit.
+5. Commit with the matching `(vX.Y.Z)` suffix, push the commit, and wait until every
+   **Local Pipeline** job is green.
 6. Confirm that tag `vX.Y.Z` does not already exist.
 
 The requested workflow version must exactly match the package version checked out from
