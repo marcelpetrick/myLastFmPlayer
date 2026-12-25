@@ -24,7 +24,7 @@ Practices that apply whenever an AI agent contributes to this repository.
   - Sphinx — 0 warnings
   - Tests + Coverage — 99 % minimum line coverage and 99 % minimum branch coverage,
     checked separately by `tools/coverage_gate.py`
-  - Package build, wheel install, and import check
+  - Package build, wheel install, import check, and SBOM
 - Never commit on a red pipeline. Fix the failure first.
 - Mutation score target is 99 % (`tools/run_mutation_tests.sh` or
   `./localPipeline.sh --noRun --noOpen --mutation`); run it when tests or tested logic

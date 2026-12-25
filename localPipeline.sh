@@ -29,6 +29,7 @@ BUILD_OK=0
 WHEEL_OK=0
 PACKAGE_INSTALL_OK=0
 IMPORT_OK=0
+SBOM_OK=0
 OPEN_COVERAGE_OK=0
 OPEN_DOCS_OK=0
 LAUNCH_OK=0
@@ -42,6 +43,7 @@ TESTS_DETAILS=""
 PACKAGE_BUILD_DETAILS=""
 WHEEL_DETAILS=""
 IMPORT_DETAILS=""
+SBOM_DETAILS=""
 TRANSLATION_DETAILS=""
 
 print_usage() {
@@ -63,12 +65,13 @@ Local project pipeline:
   11. Build source and wheel distributions
   12. Install the freshly built wheel
   13. Verify that the installed package imports and exposes its version
-  14. Launch the installed application once by default
+  14. Build and validate the CycloneDX and SPDX SBOMs of the wheel in sbom/
+  15. Launch the installed application once by default
       Use --noRun to suppress application launch
       Use --noOpen to suppress opening the HTML reports (for automated runs)
-  15. With --mutation, run the mutation-testing gate (tools/run_mutation_tests.sh,
+  16. With --mutation, run the mutation-testing gate (tools/run_mutation_tests.sh,
       minimum score MUTATION_SCORE_MIN, default 99%); takes several minutes
-  16. Print a final stage-by-stage summary with useful stage details
+  17. Print a final stage-by-stage summary with useful stage details
 
 Generated HTML reports are opened with MY_LASTFM_PLAYER_REPORT_BROWSER when set,
 then firefox, then xdg-open, then open.
@@ -302,6 +305,7 @@ prepare_report_directory() {
         "${PIPELINE_LOG_DIR}/pylint.log" \
         "${PIPELINE_LOG_DIR}/pytest.log" \
         "${PIPELINE_LOG_DIR}/ruff.log" \
+        "${PIPELINE_LOG_DIR}/sbom.log" \
         "${PIPELINE_LOG_DIR}/sphinx.log" \
         "${PIPELINE_LOG_DIR}/summary.txt" \
         "${PIPELINE_LOG_DIR}/translations.log" \
@@ -500,8 +504,9 @@ open_sphinx_documentation() {
 
 clean_package_artifacts() {
     log "Removing stale package build artifacts."
-    rm -rf "${ROOT_DIR}/build" "${ROOT_DIR}/dist" "${ROOT_DIR}/my_lastfm_player.egg-info"
-    printf 'Removed build/, dist/, and my_lastfm_player.egg-info\n' \
+    rm -rf "${ROOT_DIR}/build" "${ROOT_DIR}/dist" "${ROOT_DIR}/sbom" \
+        "${ROOT_DIR}/my_lastfm_player.egg-info"
+    printf 'Removed build/, dist/, sbom/, and my_lastfm_player.egg-info\n' \
         > "${PIPELINE_LOG_DIR}/clean-build.log"
 }
 
@@ -546,6 +551,28 @@ verify_package_import() {
     )"
     printf '%s\n' "${import_output}" | tee "${PIPELINE_LOG_DIR}/import-check.log"
     IMPORT_DETAILS="${import_output#Package import ok: }"
+}
+
+build_sbom() {
+    local wheel_path="$1"
+    log "Building the CycloneDX and SPDX SBOMs."
+    local log_path="${PIPELINE_LOG_DIR}/sbom.log"
+    local commit
+    commit="$(git -C "${ROOT_DIR}" rev-parse HEAD 2>/dev/null || true)"
+
+    if run_with_log \
+        "${log_path}" \
+        "${PYTHON}" "${ROOT_DIR}/tools/build_sbom.py" \
+        --wheel "${wheel_path}" --output-dir "${ROOT_DIR}/sbom" --commit "${commit}"; then
+        SBOM_DETAILS="$(grep -E "^SBOM: " "${log_path}" | tail -n 1)"
+        SBOM_DETAILS="${SBOM_DETAILS#SBOM: }"
+        return 0
+    fi
+
+    SBOM_DETAILS="$(grep -F "[ERROR]" "${log_path}" | head -n 1 || true)"
+    SBOM_DETAILS="${SBOM_DETAILS#\[ERROR\] }"
+    SBOM_DETAILS="${SBOM_DETAILS:-see SBOM output}"
+    return 1
 }
 
 launch_application() {
@@ -743,7 +770,18 @@ main() {
         mark_result "Import Check" "SKIP" "Skipped because wheel install failed"
     fi
 
-    if [[ "${VENV_OK}" -eq 1 && "${INSTALL_OK}" -eq 1 && "${LINT_OK}" -eq 1 && "${PYLINT_OK}" -eq 1 && "${MYPY_OK}" -eq 1 && "${TRANSLATIONS_OK}" -eq 1 && "${DOCS_OK}" -eq 1 && "${SPHINX_OK}" -eq 1 && "${TESTS_OK}" -eq 1 && "${CLEAN_OK}" -eq 1 && "${BUILD_OK}" -eq 1 && "${WHEEL_OK}" -eq 1 && "${PACKAGE_INSTALL_OK}" -eq 1 && "${IMPORT_OK}" -eq 1 ]]; then
+    if [[ "${IMPORT_OK}" -eq 1 ]]; then
+        if build_sbom "${wheel_path}"; then
+            SBOM_OK=1
+            mark_result "SBOM" "PASS" "${SBOM_DETAILS}"
+        else
+            mark_result "SBOM" "FAIL" "${SBOM_DETAILS}"
+        fi
+    else
+        mark_result "SBOM" "SKIP" "Skipped because install verification failed"
+    fi
+
+    if [[ "${VENV_OK}" -eq 1 && "${INSTALL_OK}" -eq 1 && "${LINT_OK}" -eq 1 && "${PYLINT_OK}" -eq 1 && "${MYPY_OK}" -eq 1 && "${TRANSLATIONS_OK}" -eq 1 && "${DOCS_OK}" -eq 1 && "${SPHINX_OK}" -eq 1 && "${TESTS_OK}" -eq 1 && "${CLEAN_OK}" -eq 1 && "${BUILD_OK}" -eq 1 && "${WHEEL_OK}" -eq 1 && "${PACKAGE_INSTALL_OK}" -eq 1 && "${IMPORT_OK}" -eq 1 && "${SBOM_OK}" -eq 1 ]]; then
         exit_code=0
     fi
 

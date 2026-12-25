@@ -5,8 +5,8 @@
 - **Local Pipeline** (`local-pipeline.yml`) runs for pushes to `master`, `main`, and
   `mpe/**`, for pull requests, and on manual dispatch. It runs the same gate used
   before local commits as `./localPipeline.sh --noRun --noOpen` on Ubuntu with
-  Python 3.14 and the offscreen Qt platform, then uploads packages, coverage, and
-  Sphinx HTML.
+  Python 3.14 and the offscreen Qt platform, then uploads packages, SBOMs,
+  coverage, and Sphinx HTML.
 - **Manual Release** (`manual-release.yml`) accepts an explicit version, rebuilds and
   verifies every artifact, and can publish the matching tag and GitHub Release.
 
@@ -85,7 +85,7 @@ gh release view v0.0.178
 
 ## Published Assets
 
-A successful published release contains nine independently downloadable assets:
+A successful published release contains eleven independently downloadable assets:
 
 | Asset | Purpose |
 | --- | --- |
@@ -98,7 +98,13 @@ A successful published release contains nine independently downloadable assets:
 | Coverage ZIP | HTML and XML coverage reports |
 | Static-analysis ZIP | Ruff and Pylint reports |
 | Pipeline-trace ZIP | Stage logs, summary, environment, and import verification |
+| CycloneDX SBOM (`.cdx.json`) | Runtime packages, licences, and hashes in CycloneDX 1.6 |
+| SPDX SBOM (`.spdx.json`) | The same package list in SPDX 2.3 |
 
 Every generated ZIP includes a `README.txt` describing its contents and build
 provenance. The workflow targets the dispatched commit SHA so the tag, packages, and
 reports all refer to the same source revision.
+
+The pipeline step generates the SBOMs, and the release fails if one is missing. They
+contain indirect dependencies in the versions resolved during that build, and neither
+`yt-dlp`, `ffmpeg`, and `ffprobe` nor distribution libraries.

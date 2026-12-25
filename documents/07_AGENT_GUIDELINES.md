@@ -76,8 +76,8 @@ Run `./localPipeline.sh --noRun` before every commit and ensure all mandatory
 stages pass. A red pipeline means no commit.
 
 Stages that must be green: Ruff lint, Pylint, mypy, docs check, Sphinx, tests and
-coverage, translation completeness, package build, wheel install, and the import
-check. An untranslated string is a `FAIL`. The separate line and branch coverage
+coverage, translation completeness, package build, wheel install, the import
+check, and the SBOM. An untranslated string is a `FAIL`. The separate line and branch coverage
 minimum is set in `localPipeline.sh` (`run_coverage_gate`), the combined one in
 `pyproject.toml`.
 
@@ -108,7 +108,8 @@ flowchart TD
     Q --> R["Find built wheel in dist/"]
     R --> S["Force reinstall built wheel without dependencies"]
     S --> T["Import package and print version"]
-    T --> T2{"--mutation provided?"}
+    T --> T1["Build and validate the SBOMs in sbom/"]
+    T1 --> T2{"--mutation provided?"}
     T2 -->|yes| T3["Run tools/run_mutation_tests.sh"]
     T2 -->|no| U{"RUN_APP=true?"}
     T3 --> U
@@ -132,11 +133,13 @@ The workflow phases are:
 6. Package build removes stale output before building source and wheel
    distributions.
 7. Install verification installs the new wheel and imports `my_lastfm_player`.
-8. With `--mutation`, and only when the tests passed, the mutation-testing gate runs;
+8. `tools/build_sbom.py` writes the CycloneDX and SPDX SBOMs of the wheel to `sbom/`;
+   an invalid or incomplete document fails the pipeline.
+9. With `--mutation`, and only when the tests passed, the mutation-testing gate runs;
    a failing gate fails the pipeline.
-9. Runtime launch starts `my-lastfm-player` unless `--noRun` was supplied; a failed
+10. Runtime launch starts `my-lastfm-player` unless `--noRun` was supplied; a failed
    launch is a warning only.
-10. The final summary reports every stage as `PASS`, `FAIL`, `SKIP`, or `WARN`.
+11. The final summary reports every stage as `PASS`, `FAIL`, `SKIP`, or `WARN`.
 
 To preserve the machine-readable test and coverage results, stage logs,
 environment metadata, and final summary for release artifacts:

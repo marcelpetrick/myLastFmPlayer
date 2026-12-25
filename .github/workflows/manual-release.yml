@@ -95,6 +95,8 @@ jobs:
             --generated-at "$(date --utc +'%Y-%m-%dT%H:%M:%SZ')"
           mkdir -p release-artifacts/publish
           cp dist/*.whl dist/*.tar.gz release-artifacts/assets/*.zip release-artifacts/publish/
+          cp "sbom/my-lastfm-player-${VERSION}.cdx.json" \
+            "sbom/my-lastfm-player-${VERSION}.spdx.json" release-artifacts/publish/
 
       - name: Upload complete release asset set
         uses: actions/upload-artifact@v7.0.2
@@ -156,8 +158,12 @@ jobs:
           | Coverage ZIP | Browsable HTML coverage and machine-readable coverage XML. |
           | Static analysis ZIP | Ruff and Pylint reports. |
           | Pipeline trace ZIP | Summary, build/check logs, import verification, and environment metadata. |
+          | CycloneDX SBOM (.cdx.json) | Python runtime packages with versions, licences, and hashes, CycloneDX 1.6. |
+          | SPDX SBOM (.spdx.json) | The same package list in SPDX 2.3. |
 
           Every ZIP contains a README.txt with its purpose and build provenance.
+
+          The SBOMs list indirect dependencies in the versions resolved at build time; a later installation may get newer ones. Programs installed outside Python (yt-dlp, ffmpeg, ffprobe) and libraries of the Linux distribution such as libva are not included.
           EOF
           assets=(
             "release-assets/${DIST_PREFIX}-py3-none-any.whl#Installable Python wheel"
@@ -169,6 +175,8 @@ jobs:
             "release-assets/${PREFIX}-coverage.zip#HTML and XML coverage reports"
             "release-assets/${PREFIX}-static-analysis.zip#Ruff and Pylint reports"
             "release-assets/${PREFIX}-pipeline-trace.zip#Complete pipeline trace and environment metadata"
+            "release-assets/${PREFIX}.cdx.json#SBOM, CycloneDX 1.6 JSON"
+            "release-assets/${PREFIX}.spdx.json#SBOM, SPDX 2.3 JSON"
           )
           gh release create "${TAG}" "${assets[@]}" \
             --target "${GITHUB_SHA}" \

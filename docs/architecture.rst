@@ -502,7 +502,7 @@ Quality Tooling
 ``localPipeline.sh`` is the canonical gate, run locally before every commit and
 replicated by the GitHub workflows with ``--noRun --noOpen``. ``--noRun`` skips
 the final application launch; ``--noOpen`` keeps the Sphinx and coverage HTML
-reports from opening in a browser. Every stage up to the import check is
+reports from opening in a browser. Every stage up to the SBOM is
 mandatory, including complete translations; the application launch only warns,
 and the mutation gate runs only with ``--mutation``.
 
@@ -525,12 +525,13 @@ and the mutation gate runs only with ``--mutation``.
        tests  [label="pytest\n>= 99% line, >= 99% branch"];
        build  [label="sdist + wheel"];
        inst   [label="wheel install\n+ import check"];
+       sbom   [label="CycloneDX +\nSPDX SBOM"];
        mut    [label="Mutation gate\n>= 99%\n(--mutation)",
                fillcolor="#fff2cc", color="#d6b656"];
        launch [label="Launch app\n(unless --noRun)"];
 
        venv -> ruff -> pylint -> mypy -> tr -> docs -> sphinx -> tests
-            -> build -> inst -> mut -> launch;
+            -> build -> inst -> sbom -> mut -> launch;
    }
 
 - **mypy** checks ``my_lastfm_player/`` with ``[tool.mypy]`` from

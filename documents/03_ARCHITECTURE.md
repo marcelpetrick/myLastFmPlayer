@@ -389,13 +389,19 @@ flowchart LR
     Sphinx --> Pytest[pytest + 99% line and branch coverage]
     Pytest --> Build[sdist + wheel build]
     Build --> Install[wheel install + import check]
-    Install --> Mut[Mutation gate, opt-in with --mutation]
+    Install --> Sbom[CycloneDX + SPDX SBOM]
+    Sbom --> Mut[Mutation gate, opt-in with --mutation]
     Mut --> Launch[Launch app unless --noRun]
 ```
 
 - `--noRun` skips the GUI launch and `--noOpen` keeps the Sphinx and coverage HTML
   reports from opening in a browser; CI and automated runs pass both. `--report-dir`
   keeps stage logs, JUnit XML, coverage XML, and environment metadata.
+- `tools/build_sbom.py` installs the built wheel into an empty temporary environment,
+  describes it with cyclonedx-py, and derives the SPDX document from the CycloneDX one,
+  so both list the same runtime packages. It writes to `sbom/` only when both documents
+  pass schema and content checks. A licence that is not a clear SPDX identifier stays a
+  `LicenseRef-` with the declared text, or `NOASSERTION` with a warning.
 - mypy checks `my_lastfm_player/` with the `[tool.mypy]` settings in `pyproject.toml`;
   the `union-attr` and `override` codes are disabled because the PyQt6 stubs mark
   nearly every Qt getter and event parameter as optional.
@@ -428,5 +434,5 @@ package supports Python 3.14 or newer on Linux x86_64. `version.py` is the singl
 version source; built packages add a six-character commit suffix to the displayed
 version. A release is built only after the canonical `localPipeline.sh` gate passes.
 The manual GitHub workflow rebuilds and verifies the project, then publishes the wheel,
-source distribution, documentation, C4 diagrams, tests, coverage, static-analysis
-results, and pipeline provenance.
+source distribution, SBOMs (CycloneDX and SPDX), documentation, C4 diagrams, tests,
+coverage, static-analysis results, and pipeline provenance.

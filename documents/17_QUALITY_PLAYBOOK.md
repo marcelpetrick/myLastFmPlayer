@@ -279,7 +279,7 @@ locally before every commit and unchanged in CI, and a red pipeline means no com
 with pinned dev dependencies → Ruff → Pylint → mypy → translation completeness
 (0 untranslated) → docs check → Sphinx with warnings as errors → pytest with coverage →
 clean build of sdist and wheel → install the built wheel → import and version check →
-optional mutation gate (`--mutation`) → optional app launch (only a warning). Flags:
+CycloneDX and SPDX SBOM, validated → optional mutation gate (`--mutation`) → optional app launch (only a warning). Flags:
 `--noRun` skips the launch, `--noOpen` keeps reports from opening in a browser (always
 used by automated runs), `--report-dir` keeps logs, JUnit XML and coverage XML for
 release artifacts. The summary prints PASS, FAIL, SKIP or WARN per stage.
@@ -297,7 +297,7 @@ release artifacts. The summary prints PASS, FAIL, SKIP or WARN per stage.
   for it to be green before releasing: a release build once failed only on the runner
   because of different fonts.
 - `manual-release.yml` is dispatched with the version and `publish_release=true`,
-  `draft=false`; it rebuilds through the pipeline and attaches wheel, sdist, coverage,
+  `draft=false`; it rebuilds through the pipeline and attaches wheel, sdist, SBOMs, coverage,
   test results, static-analysis and Sphinx docs to the GitHub release.
 - After a release, reinstall the published wheel locally (`pipx uninstall` +
   `pipx install <wheel>`, because an upgrade in place can keep stale package metadata)

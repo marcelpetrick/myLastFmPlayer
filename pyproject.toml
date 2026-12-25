@@ -24,12 +24,14 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "build==1.6.1",
+    "cyclonedx-bom==9.0.2",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pylint==4.2.1",
     "mutmut==3.10.0",
     "mypy==2.5.0",
     "ruff==0.17.8",
+    "spdx-tools==0.8.5",
     "sphinx==9.2.0",
 ]
 

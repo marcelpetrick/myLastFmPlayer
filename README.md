@@ -32,7 +32,7 @@ Click the preview to open the full recording.
 
 ## Product Status
 
-Current version: `0.0.222` — fully functional and actively maintained
+Current version: `0.0.223` — fully functional and actively maintained
 
 **Recent highlights:** right-click a track and choose **Unlove on Last.fm…** to remove
 duplicate loves from your Last.fm account after an explicit confirmation (see
@@ -115,7 +115,7 @@ Create an isolated environment and install the downloaded wheel:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install /path/to/my_lastfm_player-0.0.222-py3-none-any.whl
+python -m pip install /path/to/my_lastfm_player-0.0.223-py3-none-any.whl
 my-lastfm-player
 ```
 
@@ -301,7 +301,7 @@ The gate requires zero Ruff violations, a 10.00/10 Pylint score, a clean mypy ty
 check, passing documentation checks, a warning-free Sphinx build, all tests at the
 configured coverage threshold, successful source and wheel builds, installation of
 the newly built wheel, complete translations (zero untranslated strings in every
-catalog), and an import/version check.
+catalog), an import/version check, and a valid SBOM in both formats.
 Omit `--noRun` to also launch the installed application once; add `--noOpen` to keep
 the Sphinx and coverage reports from opening in a browser.
 
@@ -335,3 +335,16 @@ and the contribution rules, see
 [`documents/07_AGENT_GUIDELINES.md`](documents/07_AGENT_GUIDELINES.md) and
 [`docs/agents.md`](docs/agents.md). The CI and release workflows are described in
 [`documents/09_GITHUB_ACTIONS.md`](documents/09_GITHUB_ACTIONS.md).
+
+### Software Bill of Materials
+
+The pipeline writes two SBOMs with the same package list to `sbom/`, and the release
+workflow attaches both: CycloneDX 1.6 (`*.cdx.json`) and SPDX 2.3 (`*.spdx.json`). They
+list the application and all Python packages it needs at runtime, with version, declared
+licence, SHA-256, download location, and dependencies. Indirect dependencies have the
+versions resolved at build time. `yt-dlp`, `ffmpeg`, `ffprobe`, and distribution
+libraries are not included. To build and validate them for a wheel in `dist/`:
+
+```sh
+.venv/bin/python tools/build_sbom.py --wheel dist/my_lastfm_player-*.whl --output-dir sbom
+```
